@@ -68,7 +68,9 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
      * @returns {boolean} - True if format is Clash YAML
      */
     isCompatibleProviderFormat(format) {
-        return format === 'clash';
+        // 强制内联节点：源订阅为 Clash YAML 时不再生成 proxy-providers，
+        // 避免客户端二次拉取源订阅（客户端无代理时会得到空配置）。
+        return false;
     }
 
     /**

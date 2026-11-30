@@ -188,3 +188,10 @@ AGENTS.local.md
 _*
 dist-worker.js
 .npm-cache/
+
+_verify_fix*
+_*.mjs
+_test_sub.txt
+.bak_inline_fix
+dist-worker.js
+.npm-cache/
