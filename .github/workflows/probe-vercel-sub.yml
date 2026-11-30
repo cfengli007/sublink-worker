@@ -5,19 +5,16 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe Vercel and CF from GitHub (no proxy)
+      - name: Probe Vercel from GitHub (no proxy)
         run: |
           echo "EXIT_IP=$(curl -s https://api.ipify.org)"
           SUB='https%3A%2F%2Fdash.xn--cp3a08l.com%2Fapi%2Fv1%2Fpq%2F4edc59e4a79727fb1f5bf4d38aa59a93'
-          echo "=== Vercel /clash (no proxy client) ==="
-          curl -sS -m 60 -o /tmp/v.txt -w 'HTTP:%{http_code} SIZE:%{size_download}\n' "https://dy9.dpdns.org/clash?config=$SUB"
-          echo "nodes=$(grep -c '^  - name:' /tmp/v.txt 2>/dev/null || true)"
-          echo "head=$(head -c 100 /tmp/v.txt | tr '\n' ' ')"
-          echo "=== Vercel /xray exit ip ==="
+          curl -sS -m 60 -o /tmp/v.txt -w 'VERCEL_HTTP:%{http_code} SIZE:%{size_download}\n' "https://dy9.dpdns.org/clash?config=$SUB"
+          echo "VERCEL_NODES=$(grep -c '^  - name:' /tmp/v.txt 2>/dev/null || true)"
+          echo "VERCEL_HEAD=$(head -c 100 /tmp/v.txt | tr '\n' ' ')"
           ECHO='https%3A%2F%2Fapi.ipify.org%3Fformat%3Dtext'
           B64=$(curl -sS -m 30 "https://dy9.dpdns.org/xray?config=$ECHO")
-          echo "VERCEL_EXIT_B64=$B64"
-          echo "=== CF /clash ==="
-          curl -sS -m 60 -o /tmp/c.txt -w 'HTTP:%{http_code} SIZE:%{size_download}\n' "https://sublink-worker.csanyi.workers.dev/clash?config=$SUB"
-          echo "nodes=$(grep -c '^  - name:' /tmp/c.txt 2>/dev/null || true)"
-          echo "ALLDONE"
+          VERCEL_EXIT=$(echo "$B64" | base64 -d 2>/dev/null || echo "decode-fail")
+          echo "VERCEL_SERVER_EXIT_IP=$VERCEL_EXIT"
+          echo "SUB_PROBE_DONE"
+          exit 1
