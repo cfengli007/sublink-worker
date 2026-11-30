@@ -1,0 +1,19 @@
+name: probe-sub-ip
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GitHub runner exit IP
+        run: echo "EXIT_IP=$(curl -s https://api.ipify.org)"
+      - name: Fetch subscription
+        run: |
+          curl -sS -D /tmp/h -o /tmp/sub.txt "https://dash.xn--cp3a08l.com/api/v1/pq/4edc59e4a79727fb1f5bf4d38aa59a93"
+          echo "===== RESPONSE HEADERS ====="
+          cat /tmp/h
+          echo "===== BODY SIZE ====="
+          wc -c /tmp/sub.txt
+          echo "===== BODY HEAD ====="
+          head -c 120 /tmp/sub.txt
+          echo ""
