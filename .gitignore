@@ -195,3 +195,11 @@ _test_sub.txt
 .bak_inline_fix
 dist-worker.js
 .npm-cache/
+
+_vm*
+_clashyaml_sub.txt
+_test_sub.txt
+_inline.txt
+.bak_*
+_*.mjs
+_*.txt

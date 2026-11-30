@@ -20,6 +20,28 @@
 
 短链为**永久**（无 TTL）。客户端访问流程：`/c/subclash` → 302 到 Vercel 内部转换接口 → **Vercel 云端拉订阅+转换** → 返回配置。客户端全程不接触源订阅。
 
+## 真正根因：客户端导入空配置（2026-12-01 实测修正）
+
+现象：Clash 客户端**不开代理**导入短链，显示导入成功但节点全空，只剩策略组 + 直连/拒绝/自选；**开代理后**再导入节点才出现；但**浏览器直接访问同一短链**却能拿到全部节点。
+
+### 根因（与出口 IP 无关）
+sublink-worker 的 `ClashConfigBuilder.isCompatibleProviderFormat()` 在「源订阅格式 == 目标客户端格式」（都是 Clash YAML）时返回 true，走 **proxy-providers** 分支：
+- 生成的配置**不内联节点**，只写 `proxy-providers: { url: <源订阅> }`
+- Clash 客户端拿到后必须**自己去拉源订阅**才能拿到节点
+- 客户端没开代理 → 拉不到源订阅 → 空配置（只有策略组）
+- 浏览器 UA 不触发 provider 分支 → 直接内联 60 节点，所以浏览器看着正常
+
+### 修复
+`src/builders/ClashConfigBuilder.js` 的 `isCompatibleProviderFormat()` 改为**恒返回 false**，强制始终内联节点。配置自包含，客户端无需再拉源订阅。
+
+### 附带发现：源订阅站按 UA 返回不同内容
+| UA | 源站返回 | 结果 |
+|---|---|---|
+| `clash-verge/v2.0.0` | 437KB 完整 Clash YAML | 76 节点 ✅ |
+| `ClashforWindows/0.20.36` | 146KB YAML，含「不支持您的代理软件」 | 机场主动降级 ⚠️ |
+| `mihomo/1.18.0` | 24KB base64 节点列表 | 60 节点 ✅ |
+
+所以若用 ClashforWindows 之类旧 UA 测试，节点少是**机场拒绝该客户端**导致，不是中转问题。建议客户端用 mihomo / Clash Verge。
 ## 中转工作流（原理）
 1. `POST /shorten-v2` body `{url, shortCode}` → 把完整转换 URL（含源订阅）写进 KV，返回短码
 2. 客户端访问 `/c/<短码>`（或 b/x/s）→ 从 KV 取回转换参数 → 302 到转换接口

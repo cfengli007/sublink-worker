@@ -48,11 +48,11 @@ function getClashUdpValue(proxy, defaultEnabled = true) {
 }
 
 export class ClashConfigBuilder extends BaseConfigBuilder {
-    constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true) {
+    constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true, rulesMode = 'sub') {
         if (!baseConfig) {
             baseConfig = CLASH_CONFIG;
         }
-        super(inputString, baseConfig, lang, userAgent, groupByCountry, includeAutoSelect);
+        super(inputString, baseConfig, lang, userAgent, groupByCountry, includeAutoSelect, rulesMode);
         this.selectedRules = selectedRules;
         this.customRules = customRules;
         this.countryGroupNames = [];
@@ -677,13 +677,17 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
     }
 
     formatConfig() {
+        const nativeMode = this.rulesMode === 'native';
         const rules = this.generateRules();
         const useMrs = supportsMrsFormat(this.userAgent);
-        const { site_rule_providers, ip_rule_providers } = generateClashRuleSets(this.selectedRules, this.customRules, useMrs);
-        this.config['rule-providers'] = {
-            ...site_rule_providers,
-            ...ip_rule_providers
-        };
+
+        if (!nativeMode) {
+            const { site_rule_providers, ip_rule_providers } = generateClashRuleSets(this.selectedRules, this.customRules, useMrs);
+            this.config['rule-providers'] = {
+                ...site_rule_providers,
+                ...ip_rule_providers
+            };
+        }
         const ruleResults = emitClashRules(rules, this.t);
 
         // Add proxy-providers if we have any
@@ -697,10 +701,17 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         sanitizeClashProxyGroups(this.config);
         this.validateProxyGroups();
 
-        this.config.rules = [
-            ...ruleResults,
-            `MATCH,${this.t('outboundNames.Fall Back')}`
-        ];
+        // native 模式：机场自带规则优先保留（若订阅里带了 rules），
+        // 否则回落到本项目生成的规则，避免输出无规则配置。
+        const upstreamRules = Array.isArray(this.config.rules) ? this.config.rules : null;
+        if (nativeMode && upstreamRules && upstreamRules.length > 0) {
+            this.config.rules = upstreamRules;
+        } else {
+            this.config.rules = [
+                ...ruleResults,
+                `MATCH,${this.t('outboundNames.Fall Back')}`
+            ];
+        }
 
         // Enable Clash UI (external controller/dashboard) when requested or when custom UI params are provided
         if (this.enableClashUI || this.externalController || this.externalUiDownloadUrl) {
