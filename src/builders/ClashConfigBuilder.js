@@ -1,5 +1,5 @@
 import yaml from 'js-yaml';
-import { CLASH_CONFIG, generateRules, generateClashRuleSets, getOutbounds, PREDEFINED_RULE_SETS, DIRECT_DEFAULT_RULES, REJECT_ACTION_RULES } from '../config/index.js';
+import { CLASH_CONFIG, generateRules, generateClashRuleSets, getOutbounds, PREDEFINED_RULE_SETS, DIRECT_DEFAULT_RULES, REJECT_ACTION_RULES, UNIFIED_RULES } from '../config/index.js';
 import { BaseConfigBuilder } from './BaseConfigBuilder.js';
 import { deepCopy, groupProxiesByCountry, buildCountryNameFilter } from '../utils.js';
 import { addProxyWithDedup } from './helpers/proxyHelpers.js';
@@ -411,6 +411,27 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         });
     }
 
+    /**
+     * 为一个专项组生成说明用的伪节点。
+     * 伪节点连不通，只用来在客户端里显示该组包含哪些规则集。
+     */
+    buildRuleSetHintNode(outbound) {
+        const rule = UNIFIED_RULES.find(r => r.name === outbound);
+        if (!rule) return null;
+        const parts = [...(rule.site_rules || []), ...(rule.ip_rules || []).map(ip => ip + '-ip')];
+        if (parts.length === 0) return null;
+        const text = parts.join(' + ');
+        return {
+            name: `📋 ${text}`,
+            type: 'ss',
+            server: '127.0.0.1',
+            port: 65535,
+            cipher: 'aes-128-gcm',
+            password: 'hint',
+            udp: false
+        };
+    }
+
     addOutboundGroups(outbounds, proxyList) {
         outbounds.forEach(outbound => {
             if (outbound !== this.t('outboundNames.Node Select')) {
@@ -424,6 +445,16 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     // For rules that should default to REJECT (e.g. Ad Block), put REJECT first
                     if (REJECT_ACTION_RULES.has(outbound)) {
                         proxies = ['REJECT', ...proxies.filter(p => p !== 'REJECT')];
+                    }
+                    // 说明伪节点：始终放在组首，客户端里一眼看到该组包含哪些规则集。
+                    // 它是本地地址，永远不会被选中，所以不影响实际分流。
+                    const hint = this.buildRuleSetHintNode(outbound);
+                    if (hint) {
+                        if (!Array.isArray(this.config.proxies)) this.config.proxies = [];
+                        if (!this.config.proxies.some(x => x && x.name === hint.name)) {
+                            this.config.proxies.push(hint);
+                        }
+                        proxies = [hint.name, ...proxies.filter(p => p !== hint.name)];
                     }
                     const group = {
                         type: "select",
