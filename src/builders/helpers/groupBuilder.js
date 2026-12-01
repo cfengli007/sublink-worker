@@ -21,7 +21,7 @@ export function withDirectReject(options = [], { includeReject = true } = {}) {
     ]);
 }
 
-export function buildNodeSelectMembers({ proxyList = [], translator, groupByCountry = false, manualGroupName, countryGroupNames = [], includeAutoSelect = true, includeReject = true }) {
+export function buildNodeSelectMembers({ proxyList = [], translator, groupByCountry = false, manualGroupName, countryGroupNames = [], carrierGroupNames = [], includeAutoSelect = true, includeReject = true }) {
     if (!translator) {
         throw new Error('buildNodeSelectMembers requires a translator function');
     }
@@ -30,7 +30,8 @@ export function buildNodeSelectMembers({ proxyList = [], translator, groupByCoun
         ? [
             ...(includeAutoSelect ? [autoName] : []),
             ...(manualGroupName ? [manualGroupName] : []),
-            ...countryGroupNames
+            ...countryGroupNames,
+            ...carrierGroupNames
         ]
         : [
             ...(includeAutoSelect ? [autoName] : []),
@@ -39,7 +40,7 @@ export function buildNodeSelectMembers({ proxyList = [], translator, groupByCoun
     return withDirectReject(base, { includeReject });
 }
 
-export function buildSelectorMembers({ proxyList = [], translator, groupByCountry = false, manualGroupName, countryGroupNames = [], includeAutoSelect = true, includeReject = true }) {
+export function buildSelectorMembers({ proxyList = [], translator, groupByCountry = false, manualGroupName, countryGroupNames = [], carrierGroupNames = [], includeAutoSelect = true, includeReject = true }) {
     if (!translator) {
         throw new Error('buildSelectorMembers requires a translator function');
     }
@@ -48,7 +49,8 @@ export function buildSelectorMembers({ proxyList = [], translator, groupByCountr
             translator('outboundNames.Node Select'),
             ...(includeAutoSelect ? [translator('outboundNames.Auto Select')] : []),
             ...(manualGroupName ? [manualGroupName] : []),
-            ...countryGroupNames
+            ...countryGroupNames,
+            ...carrierGroupNames
         ]
         : [
             translator('outboundNames.Node Select'),

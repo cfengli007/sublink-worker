@@ -12,11 +12,6 @@ export const UNIFIED_RULES = [
 		ip_rules: []
 	},
 	{
-		name: 'AI Services',
-		site_rules: ['category-ai-!cn',],
-		ip_rules: []
-	},
-	{
 		name: 'Bilibili',
 		site_rules: ['bilibili'],
 		ip_rules: []
@@ -89,6 +84,41 @@ export const UNIFIED_RULES = [
 	{
 		name: 'Cloud Services',
 		site_rules: ['aws', 'azure', 'digitalocean', 'heroku', 'dropbox'],
+		ip_rules: []
+	},
+	{
+		name: 'OpenAI',
+		site_rules: ['openai'],
+		ip_rules: []
+	},
+	{
+		name: 'Anthropic',
+		site_rules: ['anthropic'],
+		ip_rules: []
+	},
+	{
+		name: 'Streaming Extra',
+		site_rules: ['spotify', 'twitch', 'soundcloud', 'iqiyi', 'youku'],
+		ip_rules: []
+	},
+	{
+		name: 'Social Extra',
+		site_rules: ['whatsapp', 'line', 'discord', 'reddit'],
+		ip_rules: []
+	},
+	{
+		name: 'Dev Tools',
+		site_rules: ['cloudflare', 'notion', 'onedrive'],
+		ip_rules: []
+	},
+	{
+		name: 'Adult',
+		site_rules: ['category-porn'],
+		ip_rules: []
+	},
+	{
+		name: 'AI Services',
+		site_rules: ['category-ai-!cn',],
 		ip_rules: []
 	},
 	{

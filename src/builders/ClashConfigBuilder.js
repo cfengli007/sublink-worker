@@ -554,6 +554,34 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             countryGroupNames.push(groupName);
         });
 
+        // 运营商优选组：按节点名里的「电信/联通/三网」标记分组，自动测速。
+        // 换用没有这类命名的机场时匹配为空，此时回落到「节点选择」，保证配置有效。
+        const carrierDefs = [
+            { name: this.t('outboundNames.Telecom'), pattern: /电信/ },
+            { name: this.t('outboundNames.Unicom'), pattern: /联通/ },
+            { name: this.t('outboundNames.MultiISP'), pattern: /三网/ }
+        ];
+        const carrierGroupNames = [];
+        const fallbackMember = this.t('outboundNames.Node Select');
+        carrierDefs.forEach(({ name, pattern }) => {
+            if (!name) return;
+            const norm = normalizeGroupName(name);
+            if (existingNames.has(norm)) return;
+            const members = manualProxyNames.filter(n => pattern.test(n));
+            if (members.length === 0) return;
+            const group = {
+                name,
+                type: 'url-test',
+                proxies: members,
+                url: 'https://www.gstatic.com/generate_204',
+                interval: 300,
+                lazy: false
+            };
+            this.config['proxy-groups'].push(group);
+            existingNames.add(norm);
+            carrierGroupNames.push(name);
+        });
+
         const nodeSelectGroup = this.config['proxy-groups'].find(g => g && g.name === this.t('outboundNames.Node Select'));
         if (nodeSelectGroup && Array.isArray(nodeSelectGroup.proxies)) {
             const rebuilt = buildNodeSelectMembers({
@@ -562,6 +590,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                 groupByCountry: true,
                 manualGroupName,
                 countryGroupNames,
+                carrierGroupNames,
                 includeAutoSelect: this.shouldIncludeAutoSelectGroup(this.getProxyList())
             });
             nodeSelectGroup.proxies = rebuilt;
