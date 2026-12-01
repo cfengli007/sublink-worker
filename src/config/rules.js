@@ -98,7 +98,12 @@ export const UNIFIED_RULES = [
 	},
 	{
 		name: 'Streaming Extra',
-		site_rules: ['spotify', 'twitch', 'soundcloud', 'iqiyi', 'youku'],
+		site_rules: ['spotify', 'twitch', 'soundcloud'],
+		ip_rules: []
+	},
+	{
+		name: 'Video CN',
+		site_rules: ['iqiyi', 'youku'],
 		ip_rules: []
 	},
 	{
@@ -129,7 +134,7 @@ export const UNIFIED_RULES = [
 ];
 
 // Rule names that should default to DIRECT instead of Node Select
-export const DIRECT_DEFAULT_RULES = new Set(['Private', 'Location:CN']);
+export const DIRECT_DEFAULT_RULES = new Set(['Private', 'Location:CN', 'Video CN']);
 export const REJECT_ACTION_RULES = new Set(['Ad Block']);
 
 export const PREDEFINED_RULE_SETS = {
