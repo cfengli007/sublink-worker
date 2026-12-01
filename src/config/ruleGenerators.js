@@ -173,11 +173,13 @@ export function generateClashRuleSets(selectedRules = [], customRules = [], useM
 	});
 
 	Array.from(ipRuleSets).forEach(rule => {
+		// 镜像模式下 IP 规则集对外名是 <rule>-ip，回源时 Worker 会剥掉 -ip 再取 geoip/<rule>。
+		const ipFileName = mirror.ip ? `${rule}-ip` : rule;
 		ip_rule_providers[`${rule}-ip`] = {
 			type: 'http',
 			format: format,
 			behavior: 'ipcidr',
-			url: `${clashIpBase}${rule}${ext}`,
+			url: `${clashIpBase}${ipFileName}${ext}`,
 			path: `./ruleset/${rule}-ip${ext}`,
 			interval: 86400
 		};
