@@ -3,6 +3,25 @@ import { parseSubscriptionContent } from './subscriptionContentParser.js';
 
 const SUBSCRIPTION_URI_PATTERN = /^(ss|vmess|vless|hysteria|hysteria2|hy2|trojan|tuic|anytls|http|https):\/\//i;
 
+/**
+ * 当运行环境无法直连订阅源（例如 Cloudflare Workers 出口 IP 被源站风控）时，
+ * 可以通过一个中转端点代取。中转端点接收 ?url=<原始订阅地址>&ua=<UA>，
+ * 返回上游原始内容。
+ *
+ * @param {string} url - 原始订阅地址
+ * @param {string} ua - 需要透传给上游的 User-Agent
+ * @returns {string} - 实际请求的地址
+ */
+function buildRequestUrl(url, ua) {
+    const relay = globalThis.__SUBLINK_RELAY_URL__;
+    if (!relay) return url;
+    const sep = relay.includes('?') ? '&' : '?';
+    const params = new URLSearchParams({ url });
+    if (ua) params.set('ua', ua);
+    return relay + sep + params.toString();
+}
+
+
 function hasSubscriptionUriLine(content) {
     return content
         .split(/\r?\n/)
@@ -128,7 +147,7 @@ export async function fetchSubscription(url, userAgent) {
         if (userAgent) {
             headers.set('User-Agent', userAgent);
         }
-        const response = await fetch(url, {
+        const response = await fetch(buildRequestUrl(url, userAgent), {
             method: 'GET',
             headers: headers
         });
@@ -157,7 +176,7 @@ export async function fetchSubscriptionWithFormat(url, userAgent) {
         if (userAgent) {
             headers.set('User-Agent', userAgent);
         }
-        const response = await fetch(url, {
+        const response = await fetch(buildRequestUrl(url, userAgent), {
             method: 'GET',
             headers: headers
         });

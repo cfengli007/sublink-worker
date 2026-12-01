@@ -42,6 +42,83 @@ sublink-worker 的 `ClashConfigBuilder.isCompatibleProviderFormat()` 在「源�
 | `mihomo/1.18.0` | 24KB base64 节点列表 | 60 节点 ✅ |
 
 所以若用 ClashforWindows 之类旧 UA 测试，节点少是**机场拒绝该客户端**导致，不是中转问题。建议客户端用 mihomo / Clash Verge。
+
+## 规则模式（rules_mode）：sub / native（2026-12-01 新增）
+
+### 背景问题
+机场订阅里自带 15 个策略组（`🚀节点选择`、`🐟漏网之鱼`、`🔞NSFW网站`…）和上万条规则。
+原实现把它们和本项目生成的 6 个组（`🚀 节点选择`、`🐟 漏网之鱼`…）**同时**输出，
+因名字只差一个空格（`🐟漏网之鱼` vs `🐟 漏网之鱼`），去重匹配不上 → 出现"两个漏网之鱼"。
+
+### 两种模式
+| 模式 | 参数 | 策略组 | 规则 | 说明 |
+|---|---|---|---|---|
+| **sub**（默认）| 不传 或 `rules_mode=sub` | 6 个（本项目生成）| 6 条 + 5 个 rule-providers | 干净统一，机场的组/规则全部丢弃 |
+| **native** | `rules_mode=native` | 15 个（机场原生，无重复）| 10337 条（机场完整规则）| 保留机场订阅自带的一切 |
+
+### 用法
+- URL：`/clash?config=<订阅>&rules_mode=native`
+- UI：首页「使用机场原生规则」开关（默认关闭 = sub 模式），4 种语言均已本地化
+
+### 实现要点
+- `BaseConfigBuilder` 新增 `rulesMode` 参数，贯穿 Clash/SingBox/Surge builder
+- sub 模式：`applyConfigOverrides` 黑名单含 `rules`/`rule-providers`/`proxy-groups`，
+  且 URL 订阅解析时**只取节点**，不合并机场任何配置
+- native 模式：`addSelectors()` 直接采用机场的 `proxy-groups`（不生成我们的），
+  规则和 rule-providers 也原样保留
+
+## Vercel 纯订阅 API 服务（subapi）
+
+Vercel 上另建了独立项目 `subapi`，**只做订阅拉取**，不含任何转换/代理/隧道能力：
+- 生产域名：`https://subapi-eta.vercel.app`
+- 接口：`GET /api/sub?url=<订阅URL>&ua=<可选UA>` 或 `POST /api/sub {"url":"...","ua":"..."}`
+- 行为：服务端 fetch 上游订阅，原样返回内容（状态码/Content-Type 透传）
+- 限制：仅 http/https、25 秒超时、不缓存、不存储
+
+定位：本项目的组成组件，用于在出口 IP 被源站风控时提供一条可用的取数通道。
+
+
+## 最终架构（2026-12-01 完成）：CF 主服务 + Vercel 代理出口
+
+```
+客户端 → dy9.dpdns.org（CF Worker，KV 存订阅配置）
+            ↓ fetch（出口被源站风控时）
+        subapi-eta.vercel.app（纯订阅 API，干净出口）
+            ↓ fetch
+        源订阅站
+```
+
+### 关键事实
+- **CF Worker 直连源订阅会被 403**（CF Workers 固定 IPv6 出口 `2a06:98c0::/32` 被源站 Cloudflare 挑战）
+- **Vercel 出口 `44.192.65.198`（AWS IPv4）能正常拉取**
+- 因此 CF Worker 通过 `SUBLINK_RELAY_URL` 变量走 Vercel 中转取订阅，再把结果整份存进自己的 KV
+- 客户端只访问 `dy9.dpdns.org`，源订阅和 Vercel 地址都不暴露
+
+### 域名与绑定
+- `dy9.dpdns.org` 原本是 Vercel alias，已 `vercel alias rm` 解除
+- 原指向 Vercel 的 A 记录（`216.198.79.1`）已删除（CF zone id `e0dc8efddfe0b141a01510388f130741`）
+- 现为 CF Worker Custom Domain（wrangler.toml 里 `routes = [{ pattern = "dy9.dpdns.org", custom_domain = true }]`）
+- wrangler OAuth token **没有 DNS 写权限**，删记录需用 Cloudflare MCP connector（scope 含 `dns.write`）
+
+### 环境变量
+| 绑定 | 值 |
+|---|---|
+| `SUBLINK_KV` | KV namespace `12ad3b2d18b34aed9d8909493d294b43` |
+| `SUBLINK_RELAY_URL` | `https://subapi-eta.vercel.app/api/sub` |
+
+### 客户端订阅地址（CF KV 存储，永久）
+| 客户端 | 地址 |
+|---|---|
+| Clash / Meta | `https://dy9.dpdns.org/c/subclash` |
+| SingBox | `https://dy9.dpdns.org/b/subbox` |
+| Xray | `https://dy9.dpdns.org/x/subxray` |
+
+### 验证结果
+| 模式 | 节点 | 策略组 | 规则 |
+|---|---|---|---|
+| sub（默认） | 60 | 6（本项目） | 6 |
+| native（`&rules_mode=native`） | 60 | 15（机场原生，无重复） | 10337 |
+
 ## 中转工作流（原理）
 1. `POST /shorten-v2` body `{url, shortCode}` → 把完整转换 URL（含源订阅）写进 KV，返回短码
 2. 客户端访问 `/c/<短码>`（或 b/x/s）→ 从 KV 取回转换参数 → 302 到转换接口
