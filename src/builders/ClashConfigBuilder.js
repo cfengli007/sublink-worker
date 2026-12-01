@@ -406,6 +406,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             groupByCountry: this.groupByCountry,
             manualGroupName: this.manualGroupName,
             countryGroupNames: this.countryGroupNames,
+            carrierGroupNames: this.carrierGroupNames,
             includeAutoSelect: this.shouldIncludeAutoSelectGroup(proxyList)
         });
     }
@@ -437,6 +438,9 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
     }
 
     addCustomRuleGroups(proxyList) {
+        // 分组模式下的地区/运营商组名，用于专项组的成员列表
+        const countryNames = this.countryGroupNames || [];
+        const carrierNames = this.carrierGroupNames || [];
         if (Array.isArray(this.customRules)) {
             this.customRules.forEach(rule => {
                 const name = this.t(`outboundNames.${rule.name}`);
@@ -445,6 +449,8 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                         proxyList,
                         translator: this.t,
                         manualGroupName: this.manualGroupName,
+                        countryGroupNames: countryNames,
+                        carrierGroupNames: carrierNames,
                         includeAutoSelect: this.shouldIncludeAutoSelectGroup(proxyList)
                     });
                     const group = {
@@ -581,6 +587,10 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             existingNames.add(norm);
             carrierGroupNames.push(name);
         });
+
+        // 保存供 addCustomRuleGroups 使用（专项组的成员列表）
+        this.countryGroupNames = countryGroupNames;
+        this.carrierGroupNames = carrierGroupNames;
 
         const nodeSelectGroup = this.config['proxy-groups'].find(g => g && g.name === this.t('outboundNames.Node Select'));
         if (nodeSelectGroup && Array.isArray(nodeSelectGroup.proxies)) {

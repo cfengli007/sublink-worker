@@ -59,14 +59,20 @@ export function buildSelectorMembers({ proxyList = [], translator, groupByCountr
     return withDirectReject(base, { includeReject });
 }
 
-export function buildCustomRuleMembers({ proxyList = [], translator, manualGroupName, includeAutoSelect = true, includeReject = true }) {
+export function buildCustomRuleMembers({ proxyList = [], translator, manualGroupName, countryGroupNames = [], carrierGroupNames = [], includeAutoSelect = true, includeReject = true }) {
     if (!translator) {
         throw new Error('buildCustomRuleMembers requires a translator function');
     }
+    // 分组模式下专项组只引用分组（地区/运营商），避免成员列表过长；
+    // 没有分组时退回直接列出节点。
+    const grouped = countryGroupNames.length > 0 || carrierGroupNames.length > 0;
+    const tail = grouped
+        ? [...countryGroupNames, ...carrierGroupNames]
+        : proxyList;
     return withDirectReject([
         translator('outboundNames.Node Select'),
         ...(includeAutoSelect ? [translator('outboundNames.Auto Select')] : []),
         ...(manualGroupName ? [manualGroupName] : []),
-        ...proxyList
+        ...tail
     ], { includeReject });
 }
