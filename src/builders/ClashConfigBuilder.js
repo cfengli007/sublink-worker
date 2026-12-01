@@ -446,15 +446,16 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     if (REJECT_ACTION_RULES.has(outbound)) {
                         proxies = ['REJECT', ...proxies.filter(p => p !== 'REJECT')];
                     }
-                    // 说明伪节点：始终放在组首，客户端里一眼看到该组包含哪些规则集。
-                    // 它是本地地址，永远不会被选中，所以不影响实际分流。
+                    // 说明伪节点：放在组末尾，只用于展示该组包含哪些规则集。
+                    // select 组默认选中第一个成员，所以绝不能放首位——那样伪节点
+                    // 会变成默认选项，流量会连 127.0.0.1 直接失败。
                     const hint = this.buildRuleSetHintNode(outbound);
                     if (hint) {
                         if (!Array.isArray(this.config.proxies)) this.config.proxies = [];
                         if (!this.config.proxies.some(x => x && x.name === hint.name)) {
                             this.config.proxies.push(hint);
                         }
-                        proxies = [hint.name, ...proxies.filter(p => p !== hint.name)];
+                        proxies = [...proxies.filter(p => p !== hint.name), hint.name];
                     }
                     const group = {
                         type: "select",
