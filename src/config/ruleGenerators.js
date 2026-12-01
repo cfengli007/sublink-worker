@@ -4,7 +4,7 @@
  */
 
 import { UNIFIED_RULES, PREDEFINED_RULE_SETS } from './rules.js';
-import { SITE_RULE_SET_BASE_URL, IP_RULE_SET_BASE_URL, CLASH_SITE_RULE_SET_BASE_URL, CLASH_IP_RULE_SET_BASE_URL } from './ruleUrls.js';
+import { SITE_RULE_SET_BASE_URL, IP_RULE_SET_BASE_URL, CLASH_SITE_RULE_SET_BASE_URL, CLASH_IP_RULE_SET_BASE_URL, getRuleSetMirror } from './ruleUrls.js';
 
 function toStringArray(value) {
 	if (Array.isArray(value)) {
@@ -130,6 +130,10 @@ export function generateRuleSets(selectedRules = [], customRules = []) {
 
 // Generate rule sets for Clash using .mrs format
 export function generateClashRuleSets(selectedRules = [], customRules = [], useMrs = true) {
+	// 优先使用部署环境提供的规则集镜像（Worker + R2），避免依赖 jsDelivr 单点。
+	const mirror = getRuleSetMirror();
+	const clashSiteBase = mirror.site || CLASH_SITE_RULE_SET_BASE_URL;
+	const clashIpBase = mirror.ip || CLASH_IP_RULE_SET_BASE_URL;
 	if (typeof selectedRules === 'string' && PREDEFINED_RULE_SETS[selectedRules]) {
 		selectedRules = PREDEFINED_RULE_SETS[selectedRules];
 	}
@@ -162,7 +166,7 @@ export function generateClashRuleSets(selectedRules = [], customRules = [], useM
 			type: 'http',
 			format: format,
 			behavior: 'domain',
-			url: `${CLASH_SITE_RULE_SET_BASE_URL}${rule}${ext}`,
+			url: `${clashSiteBase}${rule}${ext}`,
 			path: `./ruleset/${rule}${ext}`,
 			interval: 86400
 		};
@@ -173,7 +177,7 @@ export function generateClashRuleSets(selectedRules = [], customRules = [], useM
 			type: 'http',
 			format: format,
 			behavior: 'ipcidr',
-			url: `${CLASH_IP_RULE_SET_BASE_URL}${rule}${ext}`,
+			url: `${clashIpBase}${rule}${ext}`,
 			path: `./ruleset/${rule}-ip${ext}`,
 			interval: 86400
 		};
@@ -185,7 +189,7 @@ export function generateClashRuleSets(selectedRules = [], customRules = [], useM
 			type: 'http',
 			format: format,
 			behavior: 'domain',
-			url: `${CLASH_SITE_RULE_SET_BASE_URL}geolocation-!cn${ext}`,
+			url: `${clashSiteBase}geolocation-!cn${ext}`,
 			path: `./ruleset/geolocation-!cn${ext}`,
 			interval: 86400
 		};
@@ -199,7 +203,7 @@ export function generateClashRuleSets(selectedRules = [], customRules = [], useM
 					type: 'http',
 					format: format,
 					behavior: 'domain',
-					url: `${CLASH_SITE_RULE_SET_BASE_URL}${site}${ext}`,
+					url: `${clashSiteBase}${site}${ext}`,
 					path: `./ruleset/${site}${ext}`,
 					interval: 86400
 				};
@@ -209,7 +213,7 @@ export function generateClashRuleSets(selectedRules = [], customRules = [], useM
 					type: 'http',
 					format: format,
 					behavior: 'ipcidr',
-					url: `${CLASH_IP_RULE_SET_BASE_URL}${ip}${ext}`,
+					url: `${clashIpBase}${ip}${ext}`,
 					path: `./ruleset/${ip}-ip${ext}`,
 					interval: 86400
 				};

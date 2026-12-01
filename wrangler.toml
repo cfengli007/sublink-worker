@@ -12,8 +12,13 @@ routes = [
   { pattern = "dy9.dpdns.org", custom_domain = true }
 ]
 
+[[r2_buckets]]
+binding = "RULESETS_BUCKET"
+bucket_name = "sublink-rulesets"
+
 [vars]
 SUBLINK_RELAY_URL = "https://subapi-eta.vercel.app/api/sub"
+SUBLINK_RULESET_BASE = "https://dy9.dpdns.org/ruleset"
 
 [assets]
 directory = "./public"
