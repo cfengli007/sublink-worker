@@ -457,9 +457,9 @@ export const translations = {
     generalSettings: 'تنظیمات عمومی',
     groupByCountry: 'گروه‌بندی بر اساس کشور',
     groupByCountryTip: 'فقط Clash/Surge/SingBox',
-    includeAutoSelect: 'شامل گروه انتخاب خودکار'
+    includeAutoSelect: 'شامل گروه انتخاب خودکار',
     useNativeRules: 'استفاده از قوانین اصلی اشتراک',
-    useNativeRulesHint: 'خاموش: استفاده از گروه‌ها و قوانین این پروژه (توصیه می‌شود). روشن: نگه داشتن گروه‌ها و قوانین اشتراک.',,
+    useNativeRulesHint: 'خاموش: استفاده از گروه‌ها و قوانین این پروژه (توصیه می‌شود). روشن: نگه داشتن گروه‌ها و قوانین اشتراک.',
     UASettings: 'UserAgent سفارشی',
     UAtip: 'به طور پیش‌فرض از curl/7.74.0 استفاده می‌کند',
     subscriptionLinks: 'لینک‌های اشتراک',
@@ -615,9 +615,9 @@ export const translations = {
     generalSettings: 'Общие настройки',
     groupByCountry: 'Группировать по странам',
     groupByCountryTip: 'Только для Clash/Surge/SingBox',
-    includeAutoSelect: 'Включить группу автовыбора'
+    includeAutoSelect: 'Включить группу автовыбора',
     useNativeRules: 'Использовать правила подписки',
-    useNativeRulesHint: 'Выкл.: группы и правила этого проекта (рекомендуется). Вкл.: группы и правила из подписки.',,
+    useNativeRulesHint: 'Выкл.: группы и правила этого проекта (рекомендуется). Вкл.: группы и правила из подписки.',
     UASettings: 'Пользовательский UserAgent',
     UAtip: 'По умолчанию используется curl/7.74.0',
     subscriptionLinks: 'Ссылки подписки',
