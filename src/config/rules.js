@@ -112,8 +112,18 @@ export const UNIFIED_RULES = [
 		ip_rules: []
 	},
 	{
-		name: 'Dev Tools',
-		site_rules: ['cloudflare', 'notion', 'onedrive'],
+		name: 'OneDrive',
+		site_rules: ['onedrive'],
+		ip_rules: []
+	},
+	{
+		name: 'Cloudflare',
+		site_rules: ['cloudflare'],
+		ip_rules: []
+	},
+	{
+		name: 'Notion',
+		site_rules: ['notion'],
 		ip_rules: []
 	},
 	{
@@ -134,7 +144,7 @@ export const UNIFIED_RULES = [
 ];
 
 // Rule names that should default to DIRECT instead of Node Select
-export const DIRECT_DEFAULT_RULES = new Set(['Private', 'Location:CN', 'Video CN']);
+export const DIRECT_DEFAULT_RULES = new Set(['Private', 'Location:CN', 'Video CN', 'OneDrive']);
 export const REJECT_ACTION_RULES = new Set(['Ad Block']);
 
 export const PREDEFINED_RULE_SETS = {
