@@ -12,8 +12,8 @@ const SUBSCRIPTION_URI_PATTERN = /^(ss|vmess|vless|hysteria|hysteria2|hy2|trojan
  * @param {string} ua - 需要透传给上游的 User-Agent
  * @returns {string} - 实际请求的地址
  */
-function buildRequestUrl(url, ua) {
-    const relay = globalThis.__SUBLINK_RELAY_URL__;
+function buildRequestUrl(url, ua, explicitRelay) {
+    const relay = explicitRelay || globalThis.__SUBLINK_RELAY_URL__;
     if (!relay) return url;
     const sep = relay.includes('?') ? '&' : '?';
     const params = new URLSearchParams({ url });
@@ -141,13 +141,13 @@ function detectFormat(content) {
  * @param {string} userAgent - Optional User-Agent header
  * @returns {Promise<object|string[]|null>} - Parsed subscription content
  */
-export async function fetchSubscription(url, userAgent) {
+export async function fetchSubscription(url, userAgent, relayUrl) {
     try {
         const headers = new Headers();
         if (userAgent) {
             headers.set('User-Agent', userAgent);
         }
-        const response = await fetch(buildRequestUrl(url, userAgent), {
+        const response = await fetch(buildRequestUrl(url, userAgent, relayUrl), {
             method: 'GET',
             headers: headers
         });
@@ -170,13 +170,13 @@ export async function fetchSubscription(url, userAgent) {
  * @param {string} userAgent - Optional User-Agent header
  * @returns {Promise<{content: string, format: 'clash'|'singbox'|'surge'|'unknown', url: string, subscriptionUserinfo?: string}|null>}
  */
-export async function fetchSubscriptionWithFormat(url, userAgent) {
+export async function fetchSubscriptionWithFormat(url, userAgent, relayUrl) {
     try {
         const headers = new Headers();
         if (userAgent) {
             headers.set('User-Agent', userAgent);
         }
-        const response = await fetch(buildRequestUrl(url, userAgent), {
+        const response = await fetch(buildRequestUrl(url, userAgent, relayUrl), {
             method: 'GET',
             headers: headers
         });

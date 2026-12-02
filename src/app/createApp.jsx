@@ -161,7 +161,8 @@ export function createApp(bindings = {}) {
                 externalController,
                 externalUiDownloadUrl,
                 includeAutoSelect,
-                rulesMode
+                rulesMode,
+                runtime.relayUrl
             );
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
@@ -280,7 +281,16 @@ export function createApp(bindings = {}) {
 
             if (trimmedProxy.startsWith('http://') || trimmedProxy.startsWith('https://')) {
                 try {
-                    const response = await fetch(trimmedProxy, { method: 'GET', headers });
+                    // 若配置了中转端点，改由它代取（Workers 出口被源站风控时必需）
+                    const relay = runtime.relayUrl;
+                    let target = trimmedProxy;
+                    if (relay) {
+                        const sep = relay.includes('?') ? '&' : '?';
+                        const params = new URLSearchParams({ url: trimmedProxy });
+                        if (userAgent) params.set('ua', userAgent);
+                        target = relay + sep + params.toString();
+                    }
+                    const response = await fetch(target, { method: 'GET', headers });
                     const fetchedUserinfo = response.headers.get('subscription-userinfo');
                     if (fetchedUserinfo && subscriptionUserinfo === undefined) {
                         subscriptionUserinfo = fetchedUserinfo;

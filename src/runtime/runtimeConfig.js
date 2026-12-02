@@ -38,6 +38,10 @@ export function normalizeRuntime(runtime = {}) {
         kv: runtime.kv ?? null,
         assetFetcher: runtime.assetFetcher ?? null,
         logger: runtime.logger ?? console,
+        // 订阅中转端点：必须透传，否则 CF Workers 会退回直连被源站风控。
+        relayUrl: runtime.relayUrl ?? globalThis.__SUBLINK_RELAY_URL__ ?? null,
+        // 规则集镜像基址（Worker + R2）
+        rulesetBase: runtime.rulesetBase ?? globalThis.__SUBLINK_RULESET_BASE__ ?? null,
         config: {
             configTtlSeconds: runtime.config?.configTtlSeconds ?? DEFAULTS.configTtlSeconds,
             shortLinkTtlSeconds: runtime.config?.shortLinkTtlSeconds ?? null
